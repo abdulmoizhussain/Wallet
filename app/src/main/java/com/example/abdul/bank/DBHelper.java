@@ -1,15 +1,15 @@
 package com.example.abdul.bank;
 
-import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
-import android.database.sqlite.SQLiteDatabase;
-import android.database.sqlite.SQLiteOpenHelper;
-import android.util.Log;
 import android.widget.EditText;
 
+import androidx.sqlite.db.SimpleSQLiteQuery;
+
 import com.example.abdul.bank.common.constants.Constants;
-import com.example.abdul.bank.common.utils.StringHelper;
+import com.example.abdul.bank.data.WalletDao;
+import com.example.abdul.bank.data.WalletDatabase;
+import com.example.abdul.bank.data.WalletEntity;
 import com.example.abdul.bank.modelscore.WalletCore;
 
 import org.json.JSONArray;
@@ -19,248 +19,217 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
-import java.util.Locale;
 
 /**
- * Created by Abdul on 10/20/2017.
- * ...
+ * Compatibility facade around Room.
+ *
+ * Keeping this API stable limits the Room conversion to the persistence layer;
+ * existing activities, cursor adapters, import and export code continue to use
+ * the same methods as before.
  */
-
-public class DBHelper extends SQLiteOpenHelper {
+public class DBHelper {
     public static final String[] SELECTED_COLUMNS = new String[]{"_id", "DateLong", "Amount", "Details"};
 
+    private final WalletDao walletDao;
+
     public DBHelper(Context context) {
-        super(context, "wallet.db", null, 2);
-    }
-
-    @Override
-    public void onCreate(SQLiteDatabase sqLiteDatabase) {
-        sqLiteDatabase.execSQL("CREATE TABLE Wallet (_id integer primary key autoincrement, Date text, DateLong integer, Amount integer, Details text)");
-    }
-
-    @Override
-    public void onUpgrade(SQLiteDatabase sqLiteDatabase, int oldVersion, int newVersion) {
-//        sqLiteDatabase.execSQL("CREATE TABLE Wallet_TEMP (_id integer primary key autoincrement, Date text, DateLong integer, Amount real, Details text);");
-//        sqLiteDatabase.execSQL("INSERT INTO Wallet_TEMP (_id, Date, DateLong, Amount, Details) SELECT _id, Date, DateLong, Amount, Details FROM Wallet;");
-//        sqLiteDatabase.execSQL("drop table if exists Wallet");
-//        sqLiteDatabase.execSQL("ALTER TABLE Wallet_TEMP RENAME TO Wallet;");
-        sqLiteDatabase.execSQL("drop table if exists Wallet");
-        onCreate(sqLiteDatabase);
+        walletDao = WalletDatabase.getInstance(context).walletDao();
     }
 
     boolean insertOne(String date, long dateLong, String amount, String details) {
-        SQLiteDatabase db = this.getWritableDatabase();
-
-        ContentValues contentValues = new ContentValues();
-
-        contentValues.put("Date", date);
-        contentValues.put("DateLong", dateLong);
-        contentValues.put("Amount", amount);
-        contentValues.put("Details", details);
-
-        long result = db.insert("Wallet", null, contentValues);
-
-        return result != -1;
+        WalletEntity entry = new WalletEntity();
+        entry.date = date;
+        entry.dateLong = dateLong;
+        entry.amount = Long.parseLong(amount);
+        entry.details = details;
+        return walletDao.insert(entry) != -1L;
     }
 
     boolean updateOne(String id, String date, long dateLong, String amount, String details) {
-        ContentValues contentValues = new ContentValues();
-        contentValues.put("Date", date);
-        contentValues.put("DateLong", dateLong);
-        contentValues.put("Amount", amount);
-        contentValues.put("Details", details);
-
-        SQLiteDatabase db = this.getWritableDatabase();
-        int affectedRows = db.update("Wallet", contentValues, "_id = ?", new String[]{id});
-        return affectedRows != -1;
+        return walletDao.update(
+                Long.parseLong(id),
+                date,
+                dateLong,
+                Long.parseLong(amount),
+                details) > 0;
     }
 
     void insertMany(List<WalletCore> walletCoreList) {
-        SQLiteDatabase db = this.getWritableDatabase();
-        db.beginTransaction();
-
-        try {
-            for (WalletCore walletCore : walletCoreList) {
-                ContentValues contentValues = new ContentValues();
-
-                contentValues.put("Date", walletCore.dateString);
-                contentValues.put("DateLong", walletCore.dateLong);
-                contentValues.put("Amount", walletCore.amount);
-                contentValues.put("Details", walletCore.details);
-
-                db.insert("Wallet", null, contentValues);
-            }
-
-            db.setTransactionSuccessful();
-        } finally {
-            db.endTransaction();
+        List<WalletEntity> entries = new ArrayList<>(walletCoreList.size());
+        for (WalletCore walletCore : walletCoreList) {
+            WalletEntity entry = new WalletEntity();
+            // Deliberately do not copy _id. Imported entries receive new IDs,
+            // preserving the app's existing "add to current data" behavior.
+            entry.date = walletCore.dateString;
+            entry.dateLong = walletCore.dateLong;
+            entry.amount = walletCore.amount;
+            entry.details = walletCore.details;
+            entries.add(entry);
         }
-        db.close();
+        if (!entries.isEmpty()) {
+            walletDao.insertAll(entries);
+        }
     }
 
     public WalletCore getOneById(String id) {
-        SQLiteDatabase db = this.getReadableDatabase();
-        Cursor cursor = db.rawQuery("SELECT _id,Date,DateLong,Amount,Details FROM Wallet where _id = " + id, null);
-
-        WalletCore walletCore;
-        if (cursor.moveToFirst()) {
-            walletCore = new WalletCore();
-            walletCore.id = cursor.getLong(0);
-            walletCore.dateString = cursor.getString(1);
-            walletCore.dateLong = cursor.getLong(2);
-            walletCore.amount = cursor.getLong(3);
-            walletCore.details = cursor.getString(4);
-        } else {
-            walletCore = null;
+        WalletEntity entry = walletDao.getById(Long.parseLong(id));
+        if (entry == null) {
+            return null;
         }
-        db.close();
-        cursor.close();
+
+        WalletCore walletCore = new WalletCore();
+        walletCore.id = entry.id == null ? 0L : entry.id;
+        walletCore.dateString = entry.date;
+        walletCore.dateLong = entry.dateLong == null ? 0L : entry.dateLong;
+        walletCore.amount = entry.amount == null ? 0L : entry.amount;
+        walletCore.details = entry.details;
         return walletCore;
     }
 
-    public Cursor searchInDescOrder(EditText editTextSearchTerm, String searchType, Calendar startDateMillis, Calendar endDateMillis) {
-        String raw_query = generateFilterQuery(editTextSearchTerm, searchType, startDateMillis, endDateMillis, false);
-
-        SQLiteDatabase db = this.getReadableDatabase();
-        Cursor cursor = db.rawQuery(raw_query, null);
+    public Cursor searchInDescOrder(EditText editTextSearchTerm, String searchType,
+                                    Calendar startDateMillis, Calendar endDateMillis) {
+        QuerySpec query = generateFilterQuery(
+                editTextSearchTerm,
+                searchType,
+                startDateMillis,
+                endDateMillis,
+                false);
+        Cursor cursor = walletDao.query(new SimpleSQLiteQuery(query.sql, query.arguments));
         cursor.moveToFirst();
-
-        db.close();
         return cursor;
     }
 
-    public long getTotalAmount(EditText editTextSearchTerm, String searchType, Calendar startDateMillis, Calendar endDateMillis) {
-        String raw_query = generateFilterQuery(editTextSearchTerm, searchType, startDateMillis, endDateMillis, true);
-
-        SQLiteDatabase db = this.getReadableDatabase();
-        Cursor cursor = db.rawQuery(raw_query, null);
-
-        long totalAmount = 0;
-        if (cursor.moveToFirst()) {
-            totalAmount = cursor.getLong(0);
+    public long getTotalAmount(EditText editTextSearchTerm, String searchType,
+                               Calendar startDateMillis, Calendar endDateMillis) {
+        QuerySpec query = generateFilterQuery(
+                editTextSearchTerm,
+                searchType,
+                startDateMillis,
+                endDateMillis,
+                true);
+        try (Cursor cursor = walletDao.query(new SimpleSQLiteQuery(query.sql, query.arguments))) {
+            return cursor.moveToFirst() && !cursor.isNull(0) ? cursor.getLong(0) : 0L;
         }
-
-        db.close();
-        cursor.close();
-        return totalAmount;
     }
 
     public int getEntryCount() {
-        SQLiteDatabase db = this.getReadableDatabase();
-        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM Wallet", null);
-        int count = cursor.moveToFirst() ? cursor.getInt(0) : 0;
-        cursor.close();
-        return count;
+        return walletDao.count();
     }
 
     public String getAllSerialized() throws JSONException {
-        SQLiteDatabase db = this.getReadableDatabase();
-
-        Cursor cursor = db.rawQuery("SELECT _id,Date,DateLong,Amount,Details FROM Wallet", null);
-
         JSONArray jsonArray = new JSONArray();
-
-        if (cursor.moveToFirst()) {
-            do {
-                JSONObject jsonObject = new JSONObject();
-
-                jsonObject.put("_id", cursor.getLong(0));
-                jsonObject.put("date_string", cursor.getString(1));
-                jsonObject.put("date_long", cursor.getLong(2));
-                jsonObject.put("amount", cursor.getLong(3));
-                jsonObject.put("details", cursor.getString(4));
-
-                jsonArray.put(jsonObject);
-
-            } while (cursor.moveToNext());
+        for (WalletEntity entry : walletDao.getAllForExport()) {
+            JSONObject jsonObject = new JSONObject();
+            jsonObject.put("_id", entry.id == null ? JSONObject.NULL : entry.id);
+            jsonObject.put("date_string", entry.date == null ? JSONObject.NULL : entry.date);
+            jsonObject.put("date_long", entry.dateLong == null ? JSONObject.NULL : entry.dateLong);
+            jsonObject.put("amount", entry.amount == null ? JSONObject.NULL : entry.amount);
+            jsonObject.put("details", entry.details == null ? JSONObject.NULL : entry.details);
+            jsonArray.put(jsonObject);
         }
-
-        cursor.close();
-        db.close();
-        this.close();
-
         return jsonArray.toString();
     }
 
-    public void deleteOneById(String auto_increment_id) {
-        SQLiteDatabase db = this.getWritableDatabase();
-
-        db.delete("Wallet", "_id = ?", new String[]{auto_increment_id});
-        // equivalent raw query: DELETE FROM Wallet WHERE _id = auto_increment_id
-
-        db.close();
+    public void deleteOneById(String autoIncrementId) {
+        walletDao.deleteById(Long.parseLong(autoIncrementId));
     }
 
     public void deleteAllEntriesFromWallet() {
-        SQLiteDatabase db = this.getWritableDatabase();
-
-        db.execSQL("DELETE FROM Wallet");
-
-        db.close();
+        walletDao.deleteAll();
     }
 
-    private static String generateFilterQuery(EditText editTextSearchTerm, String searchType, Calendar startDate, Calendar endDate, boolean isSumQuery) {
+    /**
+     * Room owns one process-wide database instance, so activity lifecycle calls
+     * must not close it. Retained for source compatibility with existing code.
+     */
+    public void close() {
+        // No-op by design.
+    }
+
+    private static QuerySpec generateFilterQuery(EditText editTextSearchTerm,
+                                                 String searchType,
+                                                 Calendar startDate,
+                                                 Calendar endDate,
+                                                 boolean isSumQuery) {
         if (searchType == null) {
             searchType = Constants.SearchTypes.ExactMatch;
         }
 
         String searchText = editTextSearchTerm.getText().toString().trim();
-        String whereClause;
+        String[] terms = searchText.isEmpty() ? new String[]{""} : searchText.split("\\s+");
+        List<String> matches = new ArrayList<>();
+        List<Object> arguments = new ArrayList<>();
+
         switch (searchType) {
-            case Constants.SearchTypes.KeywordsAny: {
-                List<String> matches = new ArrayList<>();
-                for (String item : searchText.split(" ")) {
-                    matches.add("Details like '%" + item + "%'");
+            case Constants.SearchTypes.KeywordsAny:
+                addDetailsMatches(matches, arguments, terms);
+                break;
+            case Constants.SearchTypes.KeywordsIncludeAll:
+                for (String term : terms) {
+                    matches.add("Details LIKE ?");
+                    arguments.add("%" + term + "%");
                 }
-                whereClause = StringHelper.join(" OR ", matches);
                 break;
-            }
-            case Constants.SearchTypes.KeywordsIncludeAll: {
-                List<String> matches = new ArrayList<>();
-                for (String item : searchText.split(" ")) {
-                    matches.add("Details like '%" + item + "%'");
+            case Constants.SearchTypes.SearchAmountAndKeywordsAny:
+                for (String term : terms) {
+                    matches.add("Amount LIKE ?");
+                    arguments.add("%" + term + "%");
+                    matches.add("Details LIKE ?");
+                    arguments.add("%" + term + "%");
                 }
-                whereClause = StringHelper.join(" AND ", matches);
                 break;
-            }
-            case Constants.SearchTypes.SearchAmountAndKeywordsAny: {
-                List<String> matches = new ArrayList<>();
-                for (String item : searchText.split(" ")) {
-                    matches.add("Amount like '%" + item + "%'");
-                    matches.add("Details like '%" + item + "%'");
-                }
-                whereClause = StringHelper.join(" OR ", matches);
+            case Constants.SearchTypes.MatchAmount:
+                matches.add("Amount LIKE ?");
+                arguments.add("%" + searchText + "%");
                 break;
-            }
-            case Constants.SearchTypes.MatchAmount: {
-                whereClause = "Amount LIKE '%" + searchText + "%'";
-                break;
-            }
             case Constants.SearchTypes.ExactMatch:
-            default: { // When any unhandled value comes
-                whereClause = "Details LIKE '%" + searchText + "%'";
+            default:
+                matches.add("Details LIKE ?");
+                arguments.add("%" + searchText + "%");
+                break;
+        }
+
+        String separator = Constants.SearchTypes.KeywordsIncludeAll.equals(searchType) ? " AND " : " OR ";
+        String whereClause = join(separator, matches);
+        arguments.add(startDate.getTimeInMillis());
+        arguments.add(endDate.getTimeInMillis());
+
+        String select = isSumQuery
+                ? "SELECT SUM(Amount) AS Total"
+                : "SELECT _id, DateLong, Amount, Details";
+        String order = isSumQuery ? "" : " ORDER BY DateLong DESC, _id DESC";
+        String sql = select + " FROM Wallet WHERE (" + whereClause
+                + ") AND DateLong >= ? AND DateLong <= ?" + order;
+
+        return new QuerySpec(sql, arguments.toArray());
+    }
+
+    private static void addDetailsMatches(List<String> matches, List<Object> arguments,
+                                          String[] terms) {
+        for (String term : terms) {
+            matches.add("Details LIKE ?");
+            arguments.add("%" + term + "%");
+        }
+    }
+
+    private static String join(String separator, List<String> values) {
+        StringBuilder result = new StringBuilder();
+        for (int index = 0; index < values.size(); index++) {
+            if (index > 0) {
+                result.append(separator);
             }
-            break;
+            result.append(values.get(index));
         }
+        return result.toString();
+    }
 
-        String raw_query;
-        if (isSumQuery) {
-            raw_query = String.format(Locale.US,
-                    "SELECT SUM(Amount) AS Total FROM Wallet WHERE (%s) AND DateLong >= %d AND DateLong <= %d",
-                    whereClause,
-                    startDate.getTimeInMillis(),
-                    endDate.getTimeInMillis()
-            );
-        } else {
-            raw_query = String.format(Locale.US,
-                    "SELECT _id,DateLong,Amount,Details FROM Wallet WHERE (%s) AND DateLong >= %d AND DateLong <= %d ORDER BY DateLong DESC, _id DESC",
-                    whereClause,
-                    startDate.getTimeInMillis(),
-                    endDate.getTimeInMillis()
-            );
+    private static final class QuerySpec {
+        final String sql;
+        final Object[] arguments;
+
+        QuerySpec(String sql, Object[] arguments) {
+            this.sql = sql;
+            this.arguments = arguments;
         }
-
-        Log.i("raw_query", raw_query);
-        return raw_query;
     }
 }
