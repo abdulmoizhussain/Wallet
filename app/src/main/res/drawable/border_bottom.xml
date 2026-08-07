@@ -8,8 +8,8 @@
         android:top="-6dp">
         <shape android:shape="rectangle">
             <stroke
-                android:width="3dp"
-                android:color="#484848" />
+                android:width="1dp"
+                android:color="@color/divider" />
 
             <solid android:color="@android:color/transparent" />
         </shape>

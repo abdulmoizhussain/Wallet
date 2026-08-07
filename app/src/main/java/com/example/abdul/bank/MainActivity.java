@@ -24,15 +24,13 @@ import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.DatePicker;
 import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.cursoradapter.widget.SimpleCursorAdapter;
 
 import com.example.abdul.bank.common.constants.ActivityRequestCode;
@@ -66,6 +64,7 @@ public class MainActivity extends AppCompatActivity {
     private SimpleCursorAdapter cursorAdapterWalletEntries;
     private Button buttonStartDate, buttonEndDate;
     private ListView listViewWalletEntries;
+    private TextView textViewTotalAmount, textViewResultSummary, textViewSearchMode, textViewEmptyMessage;
 
     @Override
     protected void onStop() {
@@ -77,15 +76,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onDestroy() {
         super.onDestroy();
         dbHelper.close();
-    }
-
-    @Override
-    public void onBackPressed() {
-        // source: https://stackoverflow.com/a/31596288/8075004
-        // source: https://stackoverflow.com/a/3142471/8075004
-        // super.onBackPressed();
-        // Not calling **super**, disables back button in current screen.
-        Toast.makeText(this, "Press Home to exit.", Toast.LENGTH_SHORT).show();
     }
 
     @Override
@@ -108,10 +98,15 @@ public class MainActivity extends AppCompatActivity {
         spManager = new SPManager(this);
 
         listViewWalletEntries = findViewById(R.id.listViewWalletEntries);
+        listViewWalletEntries.setEmptyView(findViewById(R.id.emptyWalletState));
         buttonStartDate = findViewById(R.id.buttonStartDate);
         buttonEndDate = findViewById(R.id.buttonEndDate);
 
         editTextSearchTerm = findViewById(R.id.editTextSearchTerm);
+        textViewTotalAmount = findViewById(R.id.textViewTotalAmount);
+        textViewResultSummary = findViewById(R.id.textViewResultSummary);
+        textViewSearchMode = findViewById(R.id.textViewSearchMode);
+        textViewEmptyMessage = findViewById(R.id.textViewEmptyMessage);
 
         // min/max values of Calendar.MILLISECOND (check java-doc of Example 4):
         // https://www.programcreek.com/java-api-examples/?class=java.util.Calendar&method=MILLISECOND
@@ -146,7 +141,7 @@ public class MainActivity extends AppCompatActivity {
         editTextSearchTerm.setOnEditorActionListener(new EditText.OnEditorActionListener() {
             @Override
             public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
-                if (actionId == EditorInfo.IME_ACTION_DONE) {
+                if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                     searchForTheTermAndUpdateListView();
                     shiftFocusFromEditTextAndHideSoftKeyboard();
                     return true;
@@ -155,15 +150,7 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        Button buttonClearSearchTerm = findViewById(R.id.buttonClearSearchTerm);
-        buttonClearSearchTerm.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View view) {
-                Toast.makeText(MainActivity.this, "Tap to clear search term.", Toast.LENGTH_SHORT).show();
-                return false;
-            }
-        });
-        buttonClearSearchTerm.setOnClickListener(new View.OnClickListener() {
+        findViewById(R.id.buttonClearSearchTerm).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 editTextSearchTerm.getText().clear();
@@ -172,21 +159,34 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        Button buttonSearch = findViewById(R.id.buttonSearch);
-        buttonSearch.setOnClickListener(new View.OnClickListener() {
+        findViewById(R.id.buttonSearch).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 searchForTheTermAndUpdateListView();
                 shiftFocusFromEditTextAndHideSoftKeyboard();
             }
         });
-        buttonSearch.setOnLongClickListener(new View.OnLongClickListener() {
+        findViewById(R.id.buttonSearchOptions).setOnClickListener(new View.OnClickListener() {
             @Override
-            public boolean onLongClick(View view) {
-                Views.showSearchOptionsPopUp(MainActivity.this);
-                return true;
+            public void onClick(View view) {
+                Views.showSearchOptionsPopUp(MainActivity.this, new Runnable() {
+                    @Override
+                    public void run() {
+                        updateSearchModeText();
+                        searchForTheTermAndUpdateListView();
+                    }
+                });
             }
         });
+
+        textViewSearchMode.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                findViewById(R.id.buttonSearchOptions).performClick();
+            }
+        });
+
+        updateSearchModeText();
     }
 
     @Override
@@ -241,11 +241,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setTextStartDate() {
-        buttonStartDate.setText(DateUtil.formatAsDateMonthYear(startDate));
+        buttonStartDate.setText(getString(R.string.from_date, DateUtil.formatAsDateMonthYear(startDate)));
     }
 
     private void setTextEndDate() {
-        buttonEndDate.setText(DateUtil.formatAsDateMonthYear(endDate));
+        buttonEndDate.setText(getString(R.string.to_date, DateUtil.formatAsDateMonthYear(endDate)));
     }
 
     public void onClickStartDate(View v) {
@@ -304,6 +304,7 @@ public class MainActivity extends AppCompatActivity {
 
     private static final int columnIndexOfDateLongColumn = 1;
     private static final int columnIndexOfAmountColumn = 2;
+    private static final int columnIndexOfDetailsColumn = 3;
     private final SimpleCursorAdapter.ViewBinder viewBinderWalletEntries = new SimpleCursorAdapter.ViewBinder() {
         @Override
         public boolean setViewValue(View view, Cursor cursor, int columnIndex) {
@@ -313,7 +314,16 @@ public class MainActivity extends AppCompatActivity {
                 return true;
             } else if (columnIndex == columnIndexOfAmountColumn) {
                 long amount = cursor.getLong(columnIndexOfAmountColumn);
-                ((TextView) view).setText(decimalFormat.format(amount));
+                TextView amountView = (TextView) view;
+                amountView.setText(decimalFormat.format(amount));
+                int color = amount > 0 ? R.color.amountPositive : amount < 0 ? R.color.amountNegative : R.color.textPrimary;
+                amountView.setTextColor(ContextCompat.getColor(MainActivity.this, color));
+                return true;
+            } else if (columnIndex == columnIndexOfDetailsColumn) {
+                String details = cursor.getString(columnIndexOfDetailsColumn);
+                ((TextView) view).setText(details == null || details.trim().isEmpty()
+                        ? getString(R.string.no_details)
+                        : details);
                 return true;
             }
             return false;
@@ -372,36 +382,57 @@ public class MainActivity extends AppCompatActivity {
 
     private void setTotalAmount() {
         long totalAmount = dbHelper.getTotalAmount(editTextSearchTerm, spManager.getSearchType(), startDate, endDate);
+        int visibleEntries = cursorAdapterWalletEntries == null ? 0 : cursorAdapterWalletEntries.getCount();
 
-        String total = String.format("%s %s", getResources().getString(R.string.total), decimalFormat.format(totalAmount));
+        textViewTotalAmount.setText(decimalFormat.format(totalAmount));
+        int balanceColor = totalAmount > 0 ? R.color.amountPositive : totalAmount < 0 ? R.color.amountNegative : R.color.textPrimary;
+        textViewTotalAmount.setTextColor(ContextCompat.getColor(this, balanceColor));
+        textViewResultSummary.setText(getResources().getQuantityString(
+                R.plurals.result_summary,
+                visibleEntries,
+                visibleEntries,
+                DateUtil.formatAsDateMonthYear(startDate),
+                DateUtil.formatAsDateMonthYear(endDate)));
 
-        ActionBar actionBar = getSupportActionBar();
-        if (actionBar != null) {
-            actionBar.setTitle(total);
+        textViewEmptyMessage.setText(dbHelper.getEntryCount() == 0
+                ? R.string.no_entries_message
+                : R.string.no_results_message);
+    }
+
+    private void updateSearchModeText() {
+        String searchType = spManager.getSearchType();
+        int labelId;
+        if (Constants.SearchTypes.MatchAmount.equals(searchType)) {
+            labelId = R.string.search_mode_amount;
+        } else if (Constants.SearchTypes.KeywordsIncludeAll.equals(searchType)) {
+            labelId = R.string.search_mode_all_keywords;
+        } else if (Constants.SearchTypes.KeywordsAny.equals(searchType)) {
+            labelId = R.string.search_mode_any_keyword;
+        } else if (Constants.SearchTypes.SearchAmountAndKeywordsAny.equals(searchType)) {
+            labelId = R.string.search_mode_amount_or_keyword;
+        } else {
+            labelId = R.string.search_mode_phrase;
         }
+        textViewSearchMode.setText(getString(R.string.search_mode, getString(labelId)));
     }
 
     private void askUserToDeleteThisEntry(final String id, String date, String amount, String description) {
         String msg = String.format(Locale.US,
-                "Do you want to remove this entry from Wallet?\n\n%s\n\n%s\n\n%s",
+                "%s\n%s\n%s",
                 date, amount, description);
 
-        AlertDialog alertDialog = new AlertDialog.Builder(MainActivity.this).create();
-        alertDialog.setMessage(msg);
-        alertDialog.setButton(AlertDialog.BUTTON_NEUTRAL, "YES", new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface dialog, int which) {
-                dbHelper.deleteOneById(id);
-                searchForTheTermAndUpdateListView();
-
-                dialog.dismiss();
-            }
-        });
-        alertDialog.setButton(AlertDialog.BUTTON_NEGATIVE, "NO", new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface dialog, int which) {
-                dialog.dismiss();
-            }
-        });
-        alertDialog.show();
+        new AlertDialog.Builder(MainActivity.this)
+                .setTitle(R.string.delete_entry_title)
+                .setMessage(msg)
+                .setPositiveButton(R.string.delete, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        dbHelper.deleteOneById(id);
+                        searchForTheTermAndUpdateListView();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void displayEditOrViewDialogue(final String id, final String date, final String amount, final String description) {
@@ -415,45 +446,31 @@ public class MainActivity extends AppCompatActivity {
                 "Amount: %s\n\nDetails: %s",
                 amount, description);
 
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.MATCH_PARENT);
-
-        EditText editText = new EditText(MainActivity.this);
-        editText.setLayoutParams(layoutParams);
-        editText.setKeyListener(null);
-        editText.setTextIsSelectable(true);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
-            editText.setBackground(null);
-        }
-        editText.setText(msg);
-
-        AlertDialog alertDialog = new AlertDialog.Builder(MainActivity.this).create();
-        alertDialog.setTitle(date);
-        alertDialog.setView(editText);
-        alertDialog.setCancelable(true);
-
-//        alertDialog.setButton(AlertDialog.BUTTON_POSITIVE, "Ok", (Message) null);
-        alertDialog.setButton(AlertDialog.BUTTON_POSITIVE, "Clone", new DialogInterface.OnClickListener() {
+        new AlertDialog.Builder(MainActivity.this)
+                .setTitle(date)
+                .setMessage(msg)
+                .setPositiveButton(R.string.edit, new DialogInterface.OnClickListener() {
             public void onClick(DialogInterface dialog, int which) {
-                dialog.dismiss();
+                Intent intent = new Intent(MainActivity.this, AddOrSubtract.class);
+                intent.putExtra(Constants.WALLET_ID, id);
+                startActivity(intent);
+            }
+        })
+                .setNeutralButton(R.string.clone, new DialogInterface.OnClickListener() {
+            public void onClick(DialogInterface dialog, int which) {
                 Intent intent = new Intent(MainActivity.this, AddOrSubtract.class);
                 intent.putExtra(Constants.WALLET_ID, id);
                 intent.putExtra(Constants.WALLET_IS_CLONE, true);
                 startActivity(intent);
             }
-        });
-
-        alertDialog.setButton(AlertDialog.BUTTON_NEUTRAL, "Edit", new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface dialog, int which) {
-                dialog.dismiss();
-                Intent intent = new Intent(MainActivity.this, AddOrSubtract.class);
-                intent.putExtra(Constants.WALLET_ID, id);
-                startActivity(intent);
-            }
-        });
-
-        alertDialog.show();
+        })
+                .setNegativeButton(R.string.delete, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        askUserToDeleteThisEntry(id, date, amount, description);
+                    }
+                })
+                .show();
     }
 
     private void importDataStep1_OpenFilePicker() {
@@ -587,22 +604,17 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void askAndDeleteAllWalletEntries() {
-        String msg = "Are you sure you want to delete all the wallet entries?\nThis can't be undone.\nYou should create a backup first.";
-
-        AlertDialog alertDialog = new AlertDialog.Builder(MainActivity.this).create();
-        alertDialog.setMessage(msg);
-        alertDialog.setButton(AlertDialog.BUTTON_POSITIVE, "YES", new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface dialog, int which) {
-                dbHelper.deleteAllEntriesFromWallet();
-                searchForTheTermAndUpdateListView();
-                dialog.dismiss();
-            }
-        });
-        alertDialog.setButton(AlertDialog.BUTTON_NEGATIVE, "NO", new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface dialog, int which) {
-                dialog.dismiss();
-            }
-        });
-        alertDialog.show();
+        new AlertDialog.Builder(MainActivity.this)
+                .setTitle(R.string.delete_all_title)
+                .setMessage(R.string.delete_all_message)
+                .setPositiveButton(R.string.delete_all, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        dbHelper.deleteAllEntriesFromWallet();
+                        searchForTheTermAndUpdateListView();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 }

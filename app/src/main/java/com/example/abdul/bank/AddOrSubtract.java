@@ -30,6 +30,7 @@ public class AddOrSubtract extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_add_or_subtract);
+        setTitle(R.string.add_or_subtract);
 
         textViewDate = findViewById(R.id.textViewDate);
         editTextAmount = findViewById(R.id.editTextAmount);
@@ -82,6 +83,8 @@ public class AddOrSubtract extends AppCompatActivity {
         String amountStr = editTextAmount.getText().toString();
 
         if (amountStr.isEmpty()) {
+            editTextAmount.setError(getString(R.string.amount_required));
+            editTextAmount.requestFocus();
             return;
         }
 

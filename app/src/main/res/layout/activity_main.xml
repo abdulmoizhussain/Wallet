@@ -1,140 +1,191 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/linearLayoutParent"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:focusableInTouchMode="true"
+    android:orientation="vertical"
     tools:context="com.example.abdul.bank.MainActivity">
 
     <LinearLayout
-        android:id="@+id/linearLayoutParent"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:focusableInTouchMode="true"
+        android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:weightSum="100">
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="10dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <Button
-                android:id="@+id/buttonClearSearchTerm"
-                android:layout_width="30dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="0"
-                android:padding="0dp"
-                android:text="X"
-                android:textSize="12sp" />
-
-            <EditText
-                android:id="@+id/editTextSearchTerm"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:hint="Type keyword to search for."
-                android:imeOptions="actionDone"
-                android:importantForAutofill="no"
-                android:inputType="text"
-                android:maxLines="1" />
-
-            <Button
-                android:id="@+id/buttonSearch"
-                android:layout_width="40dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="0"
-                android:drawableEnd="@drawable/ic_baseline_search_24"
-                android:drawableRight="@drawable/ic_baseline_search_24"
-                android:paddingVertical="0dp"
-                android:paddingStart="0dp"
-                android:paddingLeft="0dp"
-                android:paddingEnd="7dp"
-                android:paddingRight="7dp"
-                android:text=""
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
+        <TextView
+            android:id="@+id/textViewBalanceLabel"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/border_bottom"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
+            android:text="@string/current_balance"
+            android:textColor="@color/textSecondary"
+            android:textSize="14sp" />
 
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_weight="50"
-                android:orientation="horizontal">
+        <TextView
+            android:id="@+id/textViewTotalAmount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:textColor="@color/textPrimary"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            tools:text="24,500" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Start Date: "
-                    android:textSize="15sp" />
+        <TextView
+            android:id="@+id/textViewResultSummary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/textSecondary"
+            android:textSize="13sp"
+            tools:text="42 entries · 01-Jan-2026 to 08-Aug-2026" />
+    </LinearLayout>
 
-                <Button
-                    android:id="@+id/buttonStartDate"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:onClick="onClickStartDate"
-                    android:padding="0dp"
-                    android:text=""
-                    android:textSize="12sp"
-                    tools:text="dd-MMM-yyyy" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="8dp">
 
-            </LinearLayout>
+        <EditText
+            android:id="@+id/editTextSearchTerm"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="@string/search_hint"
+            android:imeOptions="actionSearch"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:maxLines="1"
+            android:minHeight="48dp" />
 
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_weight="50"
-                android:orientation="horizontal">
+        <ImageButton
+            android:id="@+id/buttonClearSearchTerm"
+            style="@style/Widget.Wallet.IconButton"
+            android:contentDescription="@string/clear_search"
+            android:src="@drawable/ic_close_24" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="End Date: "
-                    android:textSize="15sp" />
+        <ImageButton
+            android:id="@+id/buttonSearch"
+            style="@style/Widget.Wallet.IconButton"
+            android:contentDescription="@string/search"
+            android:src="@drawable/ic_baseline_search_24" />
 
-                <Button
-                    android:id="@+id/buttonEndDate"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:onClick="onClickEndDate"
-                    android:padding="0dp"
-                    android:text=""
-                    android:textSize="12sp"
-                    tools:text="dd-MMM-yyyy" />
+        <ImageButton
+            android:id="@+id/buttonSearchOptions"
+            style="@style/Widget.Wallet.IconButton"
+            android:contentDescription="@string/search_options"
+            android:src="@drawable/ic_filter_list_24" />
+    </LinearLayout>
 
-            </LinearLayout>
+    <TextView
+        android:id="@+id/textViewSearchMode"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="6dp"
+        android:textColor="@color/textSecondary"
+        android:textSize="12sp"
+        tools:text="Search mode: Details contain phrase" />
 
-        </LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/border_bottom"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="8dp">
+
+        <Button
+            android:id="@+id/buttonStartDate"
+            style="@style/Widget.Wallet.FilterButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:onClick="onClickStartDate"
+            android:textAllCaps="false"
+            tools:text="From: 01-Jan-2026" />
+
+        <Button
+            android:id="@+id/buttonEndDate"
+            style="@style/Widget.Wallet.FilterButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:onClick="onClickEndDate"
+            android:textAllCaps="false"
+            tools:text="To: 08-Aug-2026" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <ListView
             android:id="@+id/listViewWalletEntries"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="100"
-            app:layout_constraintLeft_toLeftOf="parent"
-            app:layout_constraintRight_toRightOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:divider="@color/divider"
+            android:dividerHeight="1dp"
+            android:paddingBottom="8dp" />
 
         <LinearLayout
+            android:id="@+id/emptyWalletState"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="32dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/no_entries_title"
+                android:textColor="@color/textPrimary"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/textViewEmptyMessage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="@string/no_entries_message"
+                android:textColor="@color/textSecondary"
+                android:textSize="15sp" />
 
             <Button
-                android:id="@+id/button4"
-                android:layout_width="match_parent"
+                android:id="@+id/buttonEmptyAddOrSubtract"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:minHeight="48dp"
                 android:onClick="addOrSubtract"
-                android:text="@string/add_or_subtract"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent" />
+                android:text="@string/add_or_subtract" />
         </LinearLayout>
-    </LinearLayout>
+    </FrameLayout>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <Button
+        android:id="@+id/buttonAddOrSubtract"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:onClick="addOrSubtract"
+        android:text="@string/add_or_subtract"
+        android:textSize="16sp" />
+
+</LinearLayout>

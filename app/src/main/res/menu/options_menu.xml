@@ -4,23 +4,23 @@
     <item
         android:id="@+id/option_export_data"
         android:icon="@drawable/ic_baseline_cloud_upload_24"
-        android:title="Export Data"
+        android:title="@string/export_data"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/option_import_data"
         android:icon="@drawable/ic_baseline_cloud_download_24"
-        android:title="Import Data"
+        android:title="@string/import_data"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/option_delete_all"
         android:icon="@drawable/ic_baseline_delete_forever_24"
-        android:title="Delete All Records"
+        android:title="@string/delete_all_records"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/option_about_app"
-        android:title="About"
+        android:title="@string/about"
         app:showAsAction="never" />
 </menu>

@@ -16,7 +16,7 @@ import com.example.abdul.bank.SPManager;
 import com.example.abdul.bank.common.constants.Constants;
 
 public class Views {
-    public static void showSearchOptionsPopUp(final Context ctx) {
+    public static void showSearchOptionsPopUp(final Context ctx, final Runnable onSelectionChanged) {
         final SPManager spManager = new SPManager(ctx);
         LayoutInflater inflater = ((Activity) ctx).getLayoutInflater();
         final View dialogView = inflater.inflate(R.layout.search_options, null);
@@ -31,7 +31,9 @@ public class Views {
 
         // create alert dialog
         AlertDialog.Builder dialogBuilder = new AlertDialog.Builder(ctx);
+        dialogBuilder.setTitle(R.string.search_options);
         dialogBuilder.setView(dialogView);
+        dialogBuilder.setNegativeButton(android.R.string.cancel, null);
         final AlertDialog alertDialog = dialogBuilder.create();
 
         // find radio group and attach a value change listener.
@@ -49,9 +51,9 @@ public class Views {
                 // save the user selected value in the cache.
                 spManager.setSearchType(searchTypeConstant);
 
-                // show the selected value's text in a toast message.
-                String text = ((RadioButton) dialogView.findViewById(checkedRadioButtonId)).getText().toString();
-                Toast.makeText(ctx, text, Toast.LENGTH_LONG).show();
+                if (onSelectionChanged != null) {
+                    onSelectionChanged.run();
+                }
 
                 // dismiss the radio buttons dialog after selection.
                 alertDialog.dismiss();

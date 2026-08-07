@@ -145,6 +145,14 @@ public class DBHelper extends SQLiteOpenHelper {
         return totalAmount;
     }
 
+    public int getEntryCount() {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM Wallet", null);
+        int count = cursor.moveToFirst() ? cursor.getInt(0) : 0;
+        cursor.close();
+        return count;
+    }
+
     public String getAllSerialized() throws JSONException {
         SQLiteDatabase db = this.getReadableDatabase();
 

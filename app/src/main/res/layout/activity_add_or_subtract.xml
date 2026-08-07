@@ -1,65 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
+    android:fillViewport="true"
     tools:context="com.example.abdul.bank.AddOrSubtract">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:orientation="vertical"
+        android:padding="16dp">
 
         <TextView
-            android:id="@+id/textView"
-            android:layout_width="75dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginLeft="8dp"
-            android:text="Date: "
-            android:textSize="18sp" />
-
-        <TextView
-            android:id="@+id/textViewDate"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center_vertical"
-            android:onClick="onClickTextViewDate"
-            android:text=""
-            android:textSize="18sp" />
-
-        <ImageButton
-            android:id="@+id/buttonRefreshDate"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:layout_marginEnd="8dp"
-            android:layout_marginRight="8dp"
-            android:contentDescription="Refresh Date"
-            android:onClick="onClickRefreshDate"
-            android:padding="8dp"
-            android:src="@drawable/refresh_24"
-            tools:ignore="HardcodedText" />
-
-    </LinearLayout>
-
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
-
-        <TextView
-            android:id="@+id/textViewLabelAmount"
-            android:layout_width="75dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginLeft="8dp"
-            android:singleLine="true"
-            android:text="Amount: "
-            android:textSize="17sp" />
+            android:text="@string/amount_label"
+            android:textColor="@color/textSecondary"
+            android:textSize="14sp" />
 
         <EditText
             android:id="@+id/editTextAmount"
@@ -67,58 +25,103 @@
             android:layout_height="wrap_content"
             android:autofillHints=""
             android:digits="1234567890"
-            android:hint="@string/enter_amount_hint"
+            android:hint="@string/enter_amount_short_hint"
             android:imeOptions="actionNext"
-            android:inputType="phone" />
-    </LinearLayout>
-
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+            android:inputType="number"
+            android:maxLines="1"
+            android:minHeight="56dp"
+            android:textSize="24sp" />
 
         <TextView
-            android:id="@+id/textViewLabelDetails"
-            android:layout_width="75dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginLeft="8dp"
-            android:text="Details: "
-            android:textSize="18sp" />
+            android:layout_marginTop="18dp"
+            android:text="@string/details_label"
+            android:textColor="@color/textSecondary"
+            android:textSize="14sp" />
 
         <EditText
             android:id="@+id/editTextDetails"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:autofillHints=""
-            android:hint="@string/enter_amount_description_hint"
-            android:inputType="textMultiLine" />
+            android:gravity="top|start"
+            android:hint="@string/enter_details_hint"
+            android:imeOptions="actionDone"
+            android:inputType="textCapSentences|textMultiLine"
+            android:minHeight="88dp"
+            android:paddingTop="12dp" />
 
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
-
-        <Button
-            android:id="@+id/buttonAdd"
-            style="?android:attr/buttonStyle"
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginLeft="8dp"
-            android:layout_marginTop="8dp"
-            android:onClick="onClickAdd"
-            android:text="Add" />
+            android:layout_marginTop="18dp"
+            android:text="@string/date_and_time_label"
+            android:textColor="@color/textSecondary"
+            android:textSize="14sp" />
 
-        <Button
-            android:id="@+id/buttonSubtract"
-            style="?android:attr/buttonStyle"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:onClick="onClickSubtract"
-            android:text="Subtract" />
-    </LinearLayout>
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-</LinearLayout>
+            <TextView
+                android:id="@+id/textViewDate"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:onClick="onClickTextViewDate"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:textSize="17sp"
+                tools:text="08-Aug-2026 08:30 PM" />
+
+            <ImageButton
+                android:id="@+id/buttonRefreshDate"
+                style="@style/Widget.Wallet.IconButton"
+                android:contentDescription="@string/use_current_date_time"
+                android:onClick="onClickRefreshDate"
+                android:src="@drawable/refresh_24" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/date_time_help"
+            android:textColor="@color/textSecondary"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/buttonAdd"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:onClick="onClickAdd"
+                android:text="@string/add" />
+
+            <Button
+                android:id="@+id/buttonSubtract"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:onClick="onClickSubtract"
+                android:text="@string/subtract" />
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>
