@@ -1,15 +1,16 @@
 package com.example.abdul.bank.common.utils;
 
+import android.content.Context;
+
+import com.example.abdul.bank.SPManager;
+
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
+import java.util.TimeZone;
 
 public class DateUtil {
-    private static final SimpleDateFormat TIMESTAMP_FORMAT = new SimpleDateFormat("yyyy-MM-dd-HH.mm.ss", Locale.US);
-    private static final SimpleDateFormat DATE_MONTH_YEAR = new SimpleDateFormat("dd-MMM-yyyy", Locale.US);
-    private static final SimpleDateFormat timeStamp_12Hour = new SimpleDateFormat("dd-MMM-yyyy hh:mm a", Locale.US);
-
     /**
      * Returns time stamp against the provided date instance with format: yyyy-MM-dd-HH.mm.ss. Cannot put colon in the name, as windows file system does not support it.
      *
@@ -17,7 +18,7 @@ public class DateUtil {
      * @return returns the formatted time in string.
      */
     public static String formatForFileNameTimeStamp(Date date) {
-        return TIMESTAMP_FORMAT.format(date);
+        return formatter("yyyy-MM-dd-HH.mm.ss").format(date);
     }
 
     /**
@@ -27,16 +28,25 @@ public class DateUtil {
      * @return Returns the formatted date string.
      */
     public static String formatAsDateMonthYear(Calendar calendar) {
-        return DATE_MONTH_YEAR.format(new Date(calendar.getTimeInMillis()));
+        return formatter("dd-MMM-yyyy").format(new Date(calendar.getTimeInMillis()));
     }
 
-    public static String formatIn12HourFormat(Calendar calendar) {
-        Date date = new Date(calendar.getTimeInMillis());
-        return timeStamp_12Hour.format(date);
+    public static String formatDateTime(Context context, Calendar calendar) {
+        return formatDateTime(context, calendar.getTimeInMillis());
     }
 
-    public static String formatIn12HourFormat(long milliseconds) {
-        Date date = new Date(milliseconds);
-        return timeStamp_12Hour.format(date);
+    public static String formatDateTime(Context context, long milliseconds) {
+        String pattern = new SPManager(context).isUse24HourTime()
+                ? "dd-MMM-yyyy HH:mm"
+                : "dd-MMM-yyyy hh:mm a";
+        return formatter(pattern).format(new Date(milliseconds));
+    }
+
+    private static SimpleDateFormat formatter(String pattern) {
+        SimpleDateFormat formatter = new SimpleDateFormat(pattern, Locale.US);
+        // Resolve the current timezone for every call so a runtime timezone
+        // change is reflected without requiring the app process to restart.
+        formatter.setTimeZone(TimeZone.getDefault());
+        return formatter;
     }
 }

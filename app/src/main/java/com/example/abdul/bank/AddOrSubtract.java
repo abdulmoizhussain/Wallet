@@ -67,7 +67,7 @@ public class AddOrSubtract extends AppCompatActivity {
     }
 
     private void formatAndSetDateTime() {
-        String timeStamp = DateUtil.formatIn12HourFormat(calendar);
+        String timeStamp = DateUtil.formatDateTime(this, calendar);
         textViewDate.setText(timeStamp);
     }
 
@@ -111,7 +111,16 @@ public class AddOrSubtract extends AppCompatActivity {
 
         dbHelper.close();
 
-        String msg = dbResult ? (add ? "+" : "-") + amountStr : "Error! Failed to add/subtract";
+        String msg;
+        if (!dbResult) {
+            msg = getString(R.string.entry_save_failed);
+        } else if (amountStr.matches("0+")) {
+            // Adding and subtracting zero have the same result; avoid the
+            // misleading "+0" / "-0" confirmation.
+            msg = getString(R.string.entry_saved);
+        } else {
+            msg = (add ? "+" : "-") + amountStr;
+        }
         Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
 
         editTextAmount.setText(null);
@@ -147,7 +156,7 @@ public class AddOrSubtract extends AppCompatActivity {
                         timeListener,
                         calendar.get(Calendar.HOUR_OF_DAY),
                         calendar.get(Calendar.MINUTE),
-                        true
+                        new SPManager(AddOrSubtract.this).isUse24HourTime()
                 );
                 timePickerDialog.show();
             }

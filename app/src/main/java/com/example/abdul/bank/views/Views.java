@@ -63,4 +63,22 @@ public class Views {
         // SHOW THE ALERT DIALOG WITH RADIO BUTTONS
         alertDialog.show();
     }
+
+    public static void showOrderOptionsPopUp(final Context ctx, final Runnable onSelectionChanged) {
+        final SPManager spManager = new SPManager(ctx);
+        String[] labels = ctx.getResources().getStringArray(R.array.order_options);
+        int selectedIndex = Constants.OrderTypes.getIndex(spManager.getOrderType());
+
+        new AlertDialog.Builder(ctx)
+                .setTitle(R.string.order_entries)
+                .setSingleChoiceItems(labels, selectedIndex, (dialog, which) -> {
+                    spManager.setOrderType(Constants.OrderTypes.getValue(which));
+                    if (onSelectionChanged != null) {
+                        onSelectionChanged.run();
+                    }
+                    dialog.dismiss();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
 }

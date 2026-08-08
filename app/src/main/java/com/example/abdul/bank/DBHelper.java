@@ -87,10 +87,12 @@ public class DBHelper {
     }
 
     public Cursor searchInDescOrder(EditText editTextSearchTerm, String searchType,
-                                    Calendar startDateMillis, Calendar endDateMillis) {
+                                    String orderType, Calendar startDateMillis,
+                                    Calendar endDateMillis) {
         QuerySpec query = generateFilterQuery(
                 editTextSearchTerm,
                 searchType,
+                orderType,
                 startDateMillis,
                 endDateMillis,
                 false);
@@ -104,6 +106,7 @@ public class DBHelper {
         QuerySpec query = generateFilterQuery(
                 editTextSearchTerm,
                 searchType,
+                null,
                 startDateMillis,
                 endDateMillis,
                 true);
@@ -148,6 +151,7 @@ public class DBHelper {
 
     private static QuerySpec generateFilterQuery(EditText editTextSearchTerm,
                                                  String searchType,
+                                                 String orderType,
                                                  Calendar startDate,
                                                  Calendar endDate,
                                                  boolean isSumQuery) {
@@ -191,17 +195,52 @@ public class DBHelper {
 
         String separator = Constants.SearchTypes.KeywordsIncludeAll.equals(searchType) ? " AND " : " OR ";
         String whereClause = join(separator, matches);
+
+        // A plain numeric search is useful even when the selected mode is a
+        // details mode. Reuse the app's existing "amount contains" behavior,
+        // so searching 123 finds both 123 and -123.
+        Long numericSearch = parseLongOrNull(searchText);
+        boolean alreadySearchesAmount = Constants.SearchTypes.MatchAmount.equals(searchType)
+                || Constants.SearchTypes.SearchAmountAndKeywordsAny.equals(searchType);
+        if (numericSearch != null && !alreadySearchesAmount) {
+            whereClause = "(" + whereClause + ") OR Amount LIKE ?";
+            // Normalize valid forms such as +123 or 00123 to the way SQLite
+            // represents the stored INTEGER value.
+            arguments.add("%" + numericSearch + "%");
+        }
+
         arguments.add(startDate.getTimeInMillis());
         arguments.add(endDate.getTimeInMillis());
 
         String select = isSumQuery
                 ? "SELECT SUM(Amount) AS Total"
                 : "SELECT _id, DateLong, Amount, Details";
-        String order = isSumQuery ? "" : " ORDER BY DateLong DESC, _id DESC";
+        String order = isSumQuery ? "" : getOrderClause(orderType);
         String sql = select + " FROM Wallet WHERE (" + whereClause
                 + ") AND DateLong >= ? AND DateLong <= ?" + order;
 
         return new QuerySpec(sql, arguments.toArray());
+    }
+
+    private static Long parseLongOrNull(String value) {
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    private static String getOrderClause(String orderType) {
+        if (Constants.OrderTypes.DateOldest.equals(orderType)) {
+            return " ORDER BY DateLong ASC, _id ASC";
+        }
+        if (Constants.OrderTypes.AmountHighest.equals(orderType)) {
+            return " ORDER BY Amount DESC, DateLong DESC, _id DESC";
+        }
+        if (Constants.OrderTypes.AmountLowest.equals(orderType)) {
+            return " ORDER BY Amount ASC, DateLong DESC, _id DESC";
+        }
+        return " ORDER BY DateLong DESC, _id DESC";
     }
 
     private static void addDetailsMatches(List<String> matches, List<Object> arguments,

@@ -44,4 +44,28 @@ public class Constants {
             return null;
         }
     }
+
+    public static class OrderTypes {
+        public static final String DateNewest = "orderType_DateNewest";
+        public static final String DateOldest = "orderType_DateOldest";
+        public static final String AmountHighest = "orderType_AmountHighest";
+        public static final String AmountLowest = "orderType_AmountLowest";
+
+        private static final String[] values = new String[]{
+                DateNewest, DateOldest, AmountHighest, AmountLowest
+        };
+
+        public static int getIndex(String value) {
+            if (value != null) {
+                for (int index = 0; index < values.length; index++) {
+                    if (values[index].equals(value)) return index;
+                }
+            }
+            return 0;
+        }
+
+        public static String getValue(int index) {
+            return index >= 0 && index < values.length ? values[index] : DateNewest;
+        }
+    }
 }

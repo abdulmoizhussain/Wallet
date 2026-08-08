@@ -1,7 +1,10 @@
 package com.example.abdul.bank;
 
 import android.Manifest;
+import android.app.TimePickerDialog;
 import android.app.DatePickerDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -24,6 +27,7 @@ import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.DatePicker;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -63,6 +67,7 @@ public class MainActivity extends AppCompatActivity {
     private SPManager spManager;
     private SimpleCursorAdapter cursorAdapterWalletEntries;
     private Button buttonStartDate, buttonEndDate;
+    private ImageButton buttonToggleTotalAmount, buttonOrderEntries;
     private ListView listViewWalletEntries;
     private TextView textViewTotalAmount, textViewResultSummary, textViewSearchMode, textViewEmptyMessage;
 
@@ -80,6 +85,8 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onResume() {
+        setTextStartDate();
+        setTextEndDate();
         searchForTheTermAndUpdateListView();
         super.onResume();
     }
@@ -101,12 +108,19 @@ public class MainActivity extends AppCompatActivity {
         listViewWalletEntries.setEmptyView(findViewById(R.id.emptyWalletState));
         buttonStartDate = findViewById(R.id.buttonStartDate);
         buttonEndDate = findViewById(R.id.buttonEndDate);
+        buttonToggleTotalAmount = findViewById(R.id.buttonToggleTotalAmount);
+        buttonOrderEntries = findViewById(R.id.buttonOrderEntries);
 
         editTextSearchTerm = findViewById(R.id.editTextSearchTerm);
         textViewTotalAmount = findViewById(R.id.textViewTotalAmount);
         textViewResultSummary = findViewById(R.id.textViewResultSummary);
         textViewSearchMode = findViewById(R.id.textViewSearchMode);
         textViewEmptyMessage = findViewById(R.id.textViewEmptyMessage);
+
+        buttonToggleTotalAmount.setOnClickListener(view -> {
+            spManager.setTotalAmountHidden(!spManager.isTotalAmountHidden());
+            setTotalAmount();
+        });
 
         // min/max values of Calendar.MILLISECOND (check java-doc of Example 4):
         // https://www.programcreek.com/java-api-examples/?class=java.util.Calendar&method=MILLISECOND
@@ -186,6 +200,12 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
+        buttonOrderEntries.setOnClickListener(view ->
+                Views.showOrderOptionsPopUp(MainActivity.this, () -> {
+                    updateSearchModeText();
+                    searchForTheTermAndUpdateListView();
+                }));
+
         updateSearchModeText();
     }
 
@@ -207,6 +227,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    public boolean onPrepareOptionsMenu(Menu menu) {
+        MenuItem timeFormatItem = menu.findItem(R.id.option_24_hour_time);
+        if (timeFormatItem != null) {
+            timeFormatItem.setChecked(spManager.isUse24HourTime());
+        }
+        return super.onPrepareOptionsMenu(menu);
+    }
+
+    @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int item_id = item.getItemId();
 
@@ -218,6 +247,14 @@ public class MainActivity extends AppCompatActivity {
             return true;
         } else if (R.id.option_delete_all == item_id) {
             askAndDeleteAllWalletEntries();
+        } else if (R.id.option_24_hour_time == item_id) {
+            boolean use24HourTime = !spManager.isUse24HourTime();
+            spManager.setUse24HourTime(use24HourTime);
+            item.setChecked(use24HourTime);
+            setTextStartDate();
+            setTextEndDate();
+            searchForTheTermAndUpdateListView();
+            return true;
         } else if (R.id.option_about_app == item_id) {
             // something here
             AboutApp.showAsAlertPopUp(this);
@@ -241,60 +278,58 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setTextStartDate() {
-        buttonStartDate.setText(getString(R.string.from_date, DateUtil.formatAsDateMonthYear(startDate)));
+        buttonStartDate.setText(getString(
+                R.string.from_date, DateUtil.formatDateTime(this, startDate)));
     }
 
     private void setTextEndDate() {
-        buttonEndDate.setText(getString(R.string.to_date, DateUtil.formatAsDateMonthYear(endDate)));
+        buttonEndDate.setText(getString(
+                R.string.to_date, DateUtil.formatDateTime(this, endDate)));
     }
 
     public void onClickStartDate(View v) {
-        DatePickerDialog.OnDateSetListener listener = new DatePickerDialog.OnDateSetListener() {
-            @Override
-            public void onDateSet(DatePicker view, int year, int month, int dayOfMonth) {
-                startDate.set(Calendar.YEAR, year);
-                startDate.set(Calendar.MONTH, month);
-                startDate.set(Calendar.DAY_OF_MONTH, dayOfMonth);
-
-                spManager.setStartDate(startDate.getTimeInMillis());
-
-                setTextStartDate();
-                searchForTheTermAndUpdateListView();
-            }
-        };
-        DatePickerDialog datePickerDialog = new DatePickerDialog(
-                this,
-                listener,
-                startDate.get(Calendar.YEAR),
-                startDate.get(Calendar.MONTH),
-                startDate.get(Calendar.DAY_OF_MONTH)
-        );
-
-        datePickerDialog.show();
+        showDateTimePicker(startDate, true);
     }
 
     public void onClickEndDate(View v) {
-        DatePickerDialog.OnDateSetListener listener = new DatePickerDialog.OnDateSetListener() {
-            @Override
-            public void onDateSet(DatePicker view, int year, int month, int dayOfMonth) {
-                endDate.set(Calendar.YEAR, year);
-                endDate.set(Calendar.MONTH, month);
-                endDate.set(Calendar.DAY_OF_MONTH, dayOfMonth);
+        showDateTimePicker(endDate, false);
+    }
 
-                spManager.setEndDate(endDate.getTimeInMillis());
-
-                setTextEndDate();
-                searchForTheTermAndUpdateListView();
-            }
-        };
+    private void showDateTimePicker(Calendar target, boolean isStart) {
+        Calendar working = (Calendar) target.clone();
         DatePickerDialog datePickerDialog = new DatePickerDialog(
                 this,
-                listener,
-                endDate.get(Calendar.YEAR),
-                endDate.get(Calendar.MONTH),
-                endDate.get(Calendar.DAY_OF_MONTH)
-        );
+                (view, year, month, dayOfMonth) -> {
+                    working.set(Calendar.YEAR, year);
+                    working.set(Calendar.MONTH, month);
+                    working.set(Calendar.DAY_OF_MONTH, dayOfMonth);
 
+                    TimePickerDialog timePickerDialog = new TimePickerDialog(
+                            MainActivity.this,
+                            (timeView, hourOfDay, minute) -> {
+                                working.set(Calendar.HOUR_OF_DAY, hourOfDay);
+                                working.set(Calendar.MINUTE, minute);
+                                working.set(Calendar.SECOND, isStart ? 0 : 59);
+                                working.set(Calendar.MILLISECOND, isStart ? 0 : 999);
+                                target.setTimeInMillis(working.getTimeInMillis());
+
+                                if (isStart) {
+                                    spManager.setStartDate(target.getTimeInMillis());
+                                    setTextStartDate();
+                                } else {
+                                    spManager.setEndDate(target.getTimeInMillis());
+                                    setTextEndDate();
+                                }
+                                searchForTheTermAndUpdateListView();
+                            },
+                            working.get(Calendar.HOUR_OF_DAY),
+                            working.get(Calendar.MINUTE),
+                            spManager.isUse24HourTime());
+                    timePickerDialog.show();
+                },
+                working.get(Calendar.YEAR),
+                working.get(Calendar.MONTH),
+                working.get(Calendar.DAY_OF_MONTH));
         datePickerDialog.show();
     }
 
@@ -310,7 +345,7 @@ public class MainActivity extends AppCompatActivity {
         public boolean setViewValue(View view, Cursor cursor, int columnIndex) {
             if (columnIndex == columnIndexOfDateLongColumn) {
                 long dateLong = cursor.getLong(columnIndexOfDateLongColumn);
-                ((TextView) view).setText(DateUtil.formatIn12HourFormat(dateLong));
+                ((TextView) view).setText(DateUtil.formatDateTime(MainActivity.this, dateLong));
                 return true;
             } else if (columnIndex == columnIndexOfAmountColumn) {
                 long amount = cursor.getLong(columnIndexOfAmountColumn);
@@ -359,7 +394,12 @@ public class MainActivity extends AppCompatActivity {
         cursorAdapterWalletEntries = new SimpleCursorAdapter(
                 this,
                 R.layout.list_view_single_wallet_entry_layout,
-                dbHelper.searchInDescOrder(editTextSearchTerm, spManager.getSearchType(), startDate, endDate),
+                dbHelper.searchInDescOrder(
+                        editTextSearchTerm,
+                        spManager.getSearchType(),
+                        spManager.getOrderType(),
+                        startDate,
+                        endDate),
                 DBHelper.SELECTED_COLUMNS,
                 TO_VIEW_IDs,
                 0
@@ -376,7 +416,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void searchForTheTermAndUpdateListView() {
-        cursorAdapterWalletEntries.changeCursor(dbHelper.searchInDescOrder(editTextSearchTerm, spManager.getSearchType(), startDate, endDate));
+        cursorAdapterWalletEntries.changeCursor(dbHelper.searchInDescOrder(
+                editTextSearchTerm,
+                spManager.getSearchType(),
+                spManager.getOrderType(),
+                startDate,
+                endDate));
         setTotalAmount();
     }
 
@@ -384,15 +429,29 @@ public class MainActivity extends AppCompatActivity {
         long totalAmount = dbHelper.getTotalAmount(editTextSearchTerm, spManager.getSearchType(), startDate, endDate);
         int visibleEntries = cursorAdapterWalletEntries == null ? 0 : cursorAdapterWalletEntries.getCount();
 
-        textViewTotalAmount.setText(decimalFormat.format(totalAmount));
-        int balanceColor = totalAmount > 0 ? R.color.amountPositive : totalAmount < 0 ? R.color.amountNegative : R.color.textPrimary;
+        boolean totalAmountHidden = spManager.isTotalAmountHidden();
+        textViewTotalAmount.setText(totalAmountHidden ? "••••" : decimalFormat.format(totalAmount));
+        textViewTotalAmount.setContentDescription(totalAmountHidden
+                ? getString(R.string.total_amount_hidden)
+                : decimalFormat.format(totalAmount));
+        int balanceColor = totalAmountHidden
+                ? R.color.textPrimary
+                : totalAmount > 0
+                ? R.color.amountPositive
+                : totalAmount < 0 ? R.color.amountNegative : R.color.textPrimary;
         textViewTotalAmount.setTextColor(ContextCompat.getColor(this, balanceColor));
+        buttonToggleTotalAmount.setImageResource(totalAmountHidden
+                ? R.drawable.ic_visibility_off_24
+                : R.drawable.ic_visibility_24);
+        buttonToggleTotalAmount.setContentDescription(totalAmountHidden
+                ? getString(R.string.show_total_amount)
+                : getString(R.string.hide_total_amount));
         textViewResultSummary.setText(getResources().getQuantityString(
                 R.plurals.result_summary,
                 visibleEntries,
                 visibleEntries,
-                DateUtil.formatAsDateMonthYear(startDate),
-                DateUtil.formatAsDateMonthYear(endDate)));
+                DateUtil.formatDateTime(this, startDate),
+                DateUtil.formatDateTime(this, endDate)));
 
         textViewEmptyMessage.setText(dbHelper.getEntryCount() == 0
                 ? R.string.no_entries_message
@@ -413,7 +472,21 @@ public class MainActivity extends AppCompatActivity {
         } else {
             labelId = R.string.search_mode_phrase;
         }
-        textViewSearchMode.setText(getString(R.string.search_mode, getString(labelId)));
+        String orderType = spManager.getOrderType();
+        int orderLabelId;
+        if (Constants.OrderTypes.DateOldest.equals(orderType)) {
+            orderLabelId = R.string.order_oldest;
+        } else if (Constants.OrderTypes.AmountHighest.equals(orderType)) {
+            orderLabelId = R.string.order_amount_highest;
+        } else if (Constants.OrderTypes.AmountLowest.equals(orderType)) {
+            orderLabelId = R.string.order_amount_lowest;
+        } else {
+            orderLabelId = R.string.order_newest;
+        }
+        textViewSearchMode.setText(
+                getString(R.string.search_mode, getString(labelId))
+                        + "\n"
+                        + getString(R.string.order_by, getString(orderLabelId)));
     }
 
     private void askUserToDeleteThisEntry(final String id, String date, String amount, String description) {
@@ -442,35 +515,55 @@ public class MainActivity extends AppCompatActivity {
         // https://stackoverflow.com/a/45964439/8075004
         // https://stackoverflow.com/a/16998245/8075004
 
-        String msg = String.format(Locale.US,
-                "Amount: %s\n\nDetails: %s",
-                amount, description);
+        WalletCore walletCore = dbHelper.getOneById(id);
+        String detailsToDisplay = walletCore == null || walletCore.details == null
+                || walletCore.details.trim().isEmpty()
+                ? getString(R.string.no_details)
+                : walletCore.details;
+        String detailsToCopy = walletCore == null || walletCore.details == null
+                ? ""
+                : walletCore.details;
 
-        new AlertDialog.Builder(MainActivity.this)
+        View dialogView = getLayoutInflater().inflate(R.layout.entry_actions_dialog, null);
+        ((TextView) dialogView.findViewById(R.id.textViewDialogAmount)).setText(amount);
+        ((TextView) dialogView.findViewById(R.id.textViewDialogDetails)).setText(detailsToDisplay);
+
+        AlertDialog dialog = new AlertDialog.Builder(MainActivity.this)
                 .setTitle(date)
-                .setMessage(msg)
-                .setPositiveButton(R.string.edit, new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface dialog, int which) {
+                .setView(dialogView)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+
+        dialog.setOnShowListener(ignored -> {
+            dialogView.findViewById(R.id.buttonDialogEdit).setOnClickListener(view -> {
                 Intent intent = new Intent(MainActivity.this, AddOrSubtract.class);
                 intent.putExtra(Constants.WALLET_ID, id);
                 startActivity(intent);
-            }
-        })
-                .setNeutralButton(R.string.clone, new DialogInterface.OnClickListener() {
-            public void onClick(DialogInterface dialog, int which) {
+                dialog.dismiss();
+            });
+            dialogView.findViewById(R.id.buttonDialogClone).setOnClickListener(view -> {
                 Intent intent = new Intent(MainActivity.this, AddOrSubtract.class);
                 intent.putExtra(Constants.WALLET_ID, id);
                 intent.putExtra(Constants.WALLET_IS_CLONE, true);
                 startActivity(intent);
-            }
-        })
-                .setNegativeButton(R.string.delete, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        askUserToDeleteThisEntry(id, date, amount, description);
-                    }
-                })
-                .show();
+                dialog.dismiss();
+            });
+            dialogView.findViewById(R.id.buttonDialogCopyDetails).setOnClickListener(view -> {
+                ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                clipboard.setPrimaryClip(ClipData.newPlainText("Wallet details", detailsToCopy));
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    android.widget.Toast.makeText(
+                            MainActivity.this,
+                            R.string.details_copied,
+                            android.widget.Toast.LENGTH_SHORT).show();
+                }
+            });
+            dialogView.findViewById(R.id.buttonDialogDelete).setOnClickListener(view -> {
+                dialog.dismiss();
+                askUserToDeleteThisEntry(id, date, amount, description);
+            });
+        });
+        dialog.show();
     }
 
     private void importDataStep1_OpenFilePicker() {

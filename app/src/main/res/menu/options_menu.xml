@@ -20,6 +20,12 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/option_24_hour_time"
+        android:checkable="true"
+        android:title="@string/use_24_hour_time"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/option_about_app"
         android:title="@string/about"
         app:showAsAction="never" />

@@ -40,6 +40,26 @@
     <string name="delete_all_message">This cannot be undone. We recommend creating a backup before deleting all entries.</string>
     <string name="edit">Edit</string>
     <string name="clone">Clone</string>
+    <string name="copy_details">Copy details</string>
+    <string name="details_copied">Details copied</string>
+    <string name="entry_saved">Saved</string>
+    <string name="entry_save_failed">Failed to save entry</string>
+    <string name="hide_total_amount">Hide total amount</string>
+    <string name="show_total_amount">Show total amount</string>
+    <string name="total_amount_hidden">Total amount hidden</string>
+    <string name="order_entries">Order entries</string>
+    <string name="order_by">Order: %1$s</string>
+    <string name="order_newest">Newest date first</string>
+    <string name="order_oldest">Oldest date first</string>
+    <string name="order_amount_highest">Amount: high to low</string>
+    <string name="order_amount_lowest">Amount: low to high</string>
+    <string name="use_24_hour_time">Use 24-hour time</string>
+    <string-array name="order_options">
+        <item>@string/order_newest</item>
+        <item>@string/order_oldest</item>
+        <item>@string/order_amount_highest</item>
+        <item>@string/order_amount_lowest</item>
+    </string-array>
     <string name="export_data">Export data</string>
     <string name="import_data">Import data</string>
     <string name="delete_all_records">Delete all entries</string>
