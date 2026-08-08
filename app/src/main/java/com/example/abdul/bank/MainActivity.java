@@ -25,7 +25,6 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.AdapterView;
 import android.widget.Button;
-import android.widget.DatePicker;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ListView;
@@ -474,19 +473,18 @@ public class MainActivity extends AppCompatActivity {
         }
         String orderType = spManager.getOrderType();
         int orderLabelId;
-        if (Constants.OrderTypes.DateOldest.equals(orderType)) {
+        if (Constants.OrderByTypes.DateOldest.equals(orderType)) {
             orderLabelId = R.string.order_oldest;
-        } else if (Constants.OrderTypes.AmountHighest.equals(orderType)) {
+        } else if (Constants.OrderByTypes.AmountHighest.equals(orderType)) {
             orderLabelId = R.string.order_amount_highest;
-        } else if (Constants.OrderTypes.AmountLowest.equals(orderType)) {
+        } else if (Constants.OrderByTypes.AmountLowest.equals(orderType)) {
             orderLabelId = R.string.order_amount_lowest;
         } else {
             orderLabelId = R.string.order_newest;
         }
-        textViewSearchMode.setText(
-                getString(R.string.search_mode, getString(labelId))
-                        + "\n"
-                        + getString(R.string.order_by, getString(orderLabelId)));
+        String smText = getString(R.string.search_mode, getString(labelId))
+                + "\n" + getString(R.string.order_by, getString(orderLabelId));
+        textViewSearchMode.setText(smText);
     }
 
     private void askUserToDeleteThisEntry(final String id, String date, String amount, String description) {
@@ -574,7 +572,8 @@ public class MainActivity extends AppCompatActivity {
         // https://stackoverflow.com/a/61343993/8075004
         // https://developer.android.com/training/data-storage/shared/documents-files#java
 
-        String action = Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT ? Intent.ACTION_OPEN_DOCUMENT : Intent.ACTION_GET_CONTENT;
+        // String action = Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT ? Intent.ACTION_OPEN_DOCUMENT : Intent.ACTION_GET_CONTENT;
+        String action = Intent.ACTION_OPEN_DOCUMENT;
 
         Intent intent = new Intent(action);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -678,7 +677,7 @@ public class MainActivity extends AppCompatActivity {
             AlertMessage.show("Success!", "Backup has been restored successfully.", this, false);
 
         } catch (NullPointerException ex) {
-            AlertMessage.show("Error", ex.toString(), this, false);
+            AlertMessage.show("Null Error", ex.toString(), this, false);
         } catch (Exception ex) {
             AlertMessage.show("Error", ex.toString(), this, false);
         }

@@ -45,7 +45,7 @@ public class Constants {
         }
     }
 
-    public static class OrderTypes {
+    public static class OrderByTypes {
         public static final String DateNewest = "orderType_DateNewest";
         public static final String DateOldest = "orderType_DateOldest";
         public static final String AmountHighest = "orderType_AmountHighest";

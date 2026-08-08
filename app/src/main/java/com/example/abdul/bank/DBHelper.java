@@ -22,7 +22,6 @@ import java.util.List;
 
 /**
  * Compatibility facade around Room.
- *
  * Keeping this API stable limits the Room conversion to the persistence layer;
  * existing activities, cursor adapters, import and export code continue to use
  * the same methods as before.
@@ -230,15 +229,15 @@ public class DBHelper {
         }
     }
 
-    private static String getOrderClause(String orderType) {
-        if (Constants.OrderTypes.DateOldest.equals(orderType)) {
+    private static String getOrderClause(String orderByType) {
+        if (Constants.OrderByTypes.DateOldest.equals(orderByType)) {
             return " ORDER BY DateLong ASC, _id ASC";
         }
-        if (Constants.OrderTypes.AmountHighest.equals(orderType)) {
-            return " ORDER BY Amount DESC, DateLong DESC, _id DESC";
-        }
-        if (Constants.OrderTypes.AmountLowest.equals(orderType)) {
+        if (Constants.OrderByTypes.AmountHighest.equals(orderByType)) {
             return " ORDER BY Amount ASC, DateLong DESC, _id DESC";
+        }
+        if (Constants.OrderByTypes.AmountLowest.equals(orderByType)) {
+            return " ORDER BY Amount DESC, DateLong DESC, _id DESC";
         }
         return " ORDER BY DateLong DESC, _id DESC";
     }
