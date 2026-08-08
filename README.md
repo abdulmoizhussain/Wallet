@@ -109,7 +109,7 @@ Search settings and ordering are stored in `SharedPreferences` through `SPManage
 
 - Details phrase / keyword modes use `LIKE` matching.
 - A fully parseable number also searches the amount column. For example, `123` matches both `123` and `-123` because amount matching uses the existing “contains” behavior.
-- The four order choices are newest date, oldest date, highest amount, and lowest amount.
+- The six order choices cover newest/oldest date, signed high/low amount, and largest/smallest absolute amount magnitude.
 
 SQL parameters are bound with `SimpleSQLiteQuery`; do not return to string-concatenated user search queries.
 
@@ -119,7 +119,6 @@ Exports are JSON arrays written to a `.json.txt` file. Each current record conta
 
 ```json
 {
-  "_id": 42,
   "date_string": "08-Aug-2026 04:44 AM",
   "date_long": 1786160640000,
   "amount": -1250,
@@ -127,7 +126,9 @@ Exports are JSON arrays written to a `.json.txt` file. Each current record conta
 }
 ```
 
-On import, `_id` is intentionally ignored and each imported entry receives a new local ID. This avoids primary-key collisions when adding a backup alongside current entries. `date_long` is the value used by the app after import.
+Import and export use Android's system document picker on every supported Android version. They do not require storage permissions or direct filesystem paths. Backup text is written and read as UTF-8, and imports are limited to 10 MB while reading.
+
+Current exports intentionally omit `_id`. Older backup files that contain `_id` remain compatible because imports ignore it. Each imported entry receives a new local ID, avoiding primary-key collisions when adding backup entries alongside current entries. Imports are currently additive; the restore-choice workflow remains future work. `date_long` is the value used by the app after import.
 
 ## UI conventions
 
@@ -156,16 +157,19 @@ For normal UI-only work, a focused debug build is usually sufficient:
 
 ## TODO / Future work
 
+- Support for Fractional point amounts.
+- Should there be difference a b/w date-created and date-of-transaction? If yes, then we need to add a new column for date-created and make it non-nullable with default value as current timestamp. And then we will have to update the import/export logic to support this new column.
+- Scan for any memory leaks in this app. dont make any changes yet.
 - Add optional Google Drive backup to the user's own Google account, using app-scoped Drive storage rather than a central server.
 - Let users choose a backup file from a list during restore and explicitly choose whether to replace current entries or add imported entries.
 - Consider removing the legacy `Date` column in a dedicated, tested Room migration; `DateLong` is already the canonical timestamp.
 - Move database operations off the main thread while retaining the current UI behavior.
-- Modernize storage access around the Android Storage Access Framework and reduce reliance on legacy storage permissions.
 - Improve the Import/Export behavior like stream import/export and progress feedback for large backups. For this we might need to introduce versioning in Import/Export options. Like latest app is exporting a v2 variant of backup files so that import option will then ask the user to choose which version of the backup file you are importing? And to support streaming backup files we will have to move towards jsonl-file-type kind of approach.
 - Add focused UI tests for import/restore, ordering, time-format switching, and the privacy toggle.
 - Speech-to-text for details entry. If possible, also detect the amount from the speech input.
 - Detect micro-finance app notifications with the user-defined text pattern and which apps' notifications to apply listener to, and automatically add a wallet entry with the amount and details from the notification description.
 - A better icon for the app.
-
+- Floating button for an entry.
+- 
 
 

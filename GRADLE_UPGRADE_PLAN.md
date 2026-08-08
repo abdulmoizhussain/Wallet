@@ -147,26 +147,25 @@ Do not change `targetSdk` yet. First address Android 15 compatibility:
 2. Check dialogs, list content, search controls, totals, and Add/Subtract actions under gesture and three-button navigation.
 3. Test status-bar and navigation-bar contrast in the existing AppCompat theme.
 4. Review Android 15 behavior changes relevant to this app.
-5. Complete the separately approved import/export review described below.
+5. Keep the completed import/export modernization described below intact.
 
 After those items pass, set `targetSdk` to 35 and smoke-test the complete app on Android 15.
 
-## Deferred Gate — Import/Export Review
+## Completed Gate — Import/Export Modernization
 
-Import/export modernization is not part of this Gradle upgrade plan and must not be implemented implicitly.
+Status: Completed in August 2026.
 
-Before raising `targetSdk` beyond 34, review and separately approve a focused import/export change because the app currently combines the Storage Access Framework with legacy storage permissions and legacy external-storage handling.
+The approved focused modernization was completed without changing the Room schema or the existing additive restore behavior:
 
-The later review should decide whether to:
+- Export uses the AndroidX `CreateDocument` contract on every supported version.
+- Import uses the AndroidX `OpenDocument` contract on every supported version.
+- Legacy read/write storage permissions and `requestLegacyExternalStorage` were removed.
+- Direct public-Downloads filesystem access and unreachable pre-API-19 code were removed.
+- File streams are closed safely and use UTF-8.
+- Imports enforce the existing 10 MB limit while reading, including when a document provider does not report file size.
+- Current exports omit `_id`; existing backups containing `_id` remain import-compatible.
 
-- Use `ACTION_CREATE_DOCUMENT` for every supported Android version when exporting.
-- Use `ACTION_OPEN_DOCUMENT` for every supported Android version when importing.
-- Remove unnecessary `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` requests.
-- Remove `requestLegacyExternalStorage`.
-- Remove code paths below API 19, which are unreachable while `minSdk` is 21.
-- Preserve file format compatibility with all existing backup files.
-
-Until that decision is made and tested, `targetSdk` should remain 34 even if AGP, Gradle, dependencies, and `compileSdk` have already been upgraded.
+The future Replace/Add/Cancel restore-choice workflow is still a separate feature because Replace requires an explicitly designed transactional and destructive-data flow.
 
 ## Phase 4 — Upgrade to `targetSdk 36`
 

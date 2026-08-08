@@ -1,6 +1,5 @@
 package com.example.abdul.bank;
 
-import android.Manifest;
 import android.app.TimePickerDialog;
 import android.app.DatePickerDialog;
 import android.content.ClipData;
@@ -13,9 +12,6 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
-import android.provider.DocumentsContract;
-import android.provider.OpenableColumns;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -30,13 +26,14 @@ import android.widget.ImageButton;
 import android.widget.ListView;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.cursoradapter.widget.SimpleCursorAdapter;
 
-import com.example.abdul.bank.common.constants.ActivityRequestCode;
 import com.example.abdul.bank.common.constants.Constants;
 import com.example.abdul.bank.common.utils.DateUtil;
 import com.example.abdul.bank.modelscore.WalletCore;
@@ -45,19 +42,22 @@ import com.example.abdul.bank.views.Views;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
-import java.io.File;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
+    private static final int MAX_BACKUP_SIZE_BYTES = 10_000_000;
+    private static final String[] BACKUP_MIME_TYPES = new String[]{
+            "text/plain", "application/json", "application/octet-stream"
+    };
     private final Calendar startDate = Calendar.getInstance(), endDate = Calendar.getInstance();
     private static final DecimalFormat decimalFormat = new DecimalFormat("##,##,##,##,###.##");
     private static final int[] TO_VIEW_IDs = new int[]{R.id.id_field, R.id.date_field, R.id.amount_field, R.id.details_field};
@@ -69,6 +69,24 @@ public class MainActivity extends AppCompatActivity {
     private ImageButton buttonToggleTotalAmount, buttonOrderEntries;
     private ListView listViewWalletEntries;
     private TextView textViewTotalAmount, textViewResultSummary, textViewSearchMode, textViewEmptyMessage;
+
+    private final ActivityResultLauncher<String> createBackupDocumentLauncher =
+            registerForActivityResult(
+                    new ActivityResultContracts.CreateDocument("text/plain"),
+                    uri -> {
+                        if (uri != null) {
+                            ExportData.writeBackup(this, uri, dbHelper);
+                        }
+                    });
+
+    private final ActivityResultLauncher<String[]> openBackupDocumentLauncher =
+            registerForActivityResult(
+                    new ActivityResultContracts.OpenDocument(),
+                    uri -> {
+                        if (uri != null) {
+                            importDataStep2ReadFromUri(uri);
+                        }
+                    });
 
     @Override
     protected void onStop() {
@@ -94,11 +112,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-
-        /// TODO -
-        // Edit feature.
-        // Floating button for an entry.
-        // Google drive backup if possible.
 
         dbHelper = new DBHelper(this);
         spManager = new SPManager(this);
@@ -209,16 +222,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == ActivityRequestCode.IMPORT_FILE && resultCode == RESULT_OK) {
-            importDataStep2_ReadFromUri(data);
-        } else if (requestCode == ActivityRequestCode.CREATE_EXPORT_FILE && resultCode == RESULT_OK) {
-            ExportData.exportData_ToUserSelectedDirectory(this, data, dbHelper);
-        }
-    }
-
-    @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         MenuInflater menuInflater = getMenuInflater();
         menuInflater.inflate(R.menu.options_menu, menu);
@@ -238,11 +241,11 @@ public class MainActivity extends AppCompatActivity {
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int item_id = item.getItemId();
 
-        if (R.id.option_export_data == item_id && PermissionManager.checkWriteStoragePermission(this, ActivityRequestCode.WRITE_STORAGE)) {
-            ExportData.exportData_Step1(this, dbHelper);
+        if (R.id.option_export_data == item_id) {
+            createBackupDocumentLauncher.launch(ExportData.createBackupFileName());
             return true;
-        } else if (R.id.option_import_data == item_id && PermissionManager.checkReadStoragePermission(this, ActivityRequestCode.READ_STORAGE)) {
-            importDataStep1_OpenFilePicker();
+        } else if (R.id.option_import_data == item_id) {
+            openBackupDocumentLauncher.launch(BACKUP_MIME_TYPES);
             return true;
         } else if (R.id.option_delete_all == item_id) {
             askAndDeleteAllWalletEntries();
@@ -261,20 +264,6 @@ public class MainActivity extends AppCompatActivity {
         return super.onOptionsItemSelected(item);
     }
 
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        if (requestCode == ActivityRequestCode.WRITE_STORAGE) {
-            ExportData.exportData_Step1(this, dbHelper);
-        } else if (requestCode == ActivityRequestCode.READ_STORAGE) {
-            importDataStep1_OpenFilePicker();
-        } else if (Arrays.asList(permissions).contains(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
-            AlertMessage.show("Permission Denied!", "Please provide WRITE-storage permission to export data.", this, false);
-        } else if (Arrays.asList(permissions).contains(Manifest.permission.READ_EXTERNAL_STORAGE)) {
-            AlertMessage.show("Permission Denied!", "Please provide READ-storage permission to import data from backup file.", this, false);
-        }
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-    }
 
     private void setTextStartDate() {
         buttonStartDate.setText(getString(
@@ -568,94 +557,9 @@ public class MainActivity extends AppCompatActivity {
         dialog.show();
     }
 
-    private void importDataStep1_OpenFilePicker() {
-        // code sources:
-        // https://stackoverflow.com/a/36558378/8075004
-        // https://stackoverflow.com/a/67639241/8075004
-        // https://commonsware.com/blog/2016/03/15/how-consume-content-uri.html
-        // https://stackoverflow.com/a/61343993/8075004
-        // https://developer.android.com/training/data-storage/shared/documents-files#java
-
-        // String action = Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT ? Intent.ACTION_OPEN_DOCUMENT : Intent.ACTION_GET_CONTENT;
-        String action = Intent.ACTION_OPEN_DOCUMENT;
-
-        Intent intent = new Intent(action);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-
-        // why not directly selecting JSON files?
-        // reason: https://stackoverflow.com/a/34402101/8075004
-        intent.setType("text/plain"); // application/json
-
-        // When need to pass multiple mime-types:
-        // https://stackoverflow.com/a/33117677/8075004
-        // https://stackoverflow.com/a/23426753/8075004
-        // https://stackoverflow.com/q/28978581/8075004
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Uri uri = Uri.fromFile(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS));
-            intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, uri);
-        }
-
-        startActivityForResult(Intent.createChooser(intent, "Select the backup file"), ActivityRequestCode.IMPORT_FILE);
-    }
-
-    private void importDataStep2_ReadFromUri(Intent intent) {
+    private void importDataStep2ReadFromUri(Uri uri) {
         try {
-            ContentResolver contentResolver = getContentResolver();
-
-            Uri uri = intent.getData();
-            assert uri != null;
-
-            String scheme = uri.getScheme();
-            assert scheme != null;
-
-            long fileSizeInBytes = 0;
-
-            switch (scheme) {
-                case "file":
-                    String filePath = uri.getPath();
-                    filePath = filePath == null ? "" : filePath;
-
-                    String extension = "";
-                    int index = filePath.lastIndexOf('.');
-                    if (index > -1) {
-                        extension = filePath.substring(index);
-                    }
-                    if (!extension.equals(".txt")) {
-                        AlertMessage.show("Error", "Please select a \".txt\" file.", this, false);
-                        return;
-                    }
-
-                    File file = new File(filePath);
-                    fileSizeInBytes = file.length();
-                    break;
-                case "content":
-                    Cursor cursor = contentResolver.query(uri, new String[]{OpenableColumns.SIZE}, null, null, null);
-                    assert cursor != null;
-                    int columnIndex = cursor.getColumnIndex(OpenableColumns.SIZE);
-                    if (columnIndex != -1 && cursor.moveToFirst() /* cursor.getCount() */) {
-                        fileSizeInBytes = cursor.getLong(columnIndex);
-                    }
-                    cursor.close();
-                    break;
-                default:
-                    AlertMessage.show("Error!", "Unhandled Uri scheme: " + scheme, this, false);
-                    break;
-            }
-
-            if (fileSizeInBytes > (10 * 1000000)) {
-                AlertMessage.show("Error!", "File size is greater than 10 MB. Please select correct file.", this, false);
-                return;
-            }
-
-            InputStream inputStream = contentResolver.openInputStream(uri);
-            BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream));
-            StringBuilder stringBuilder = new StringBuilder();
-
-            for (String line; (line = reader.readLine()) != null; ) {
-                stringBuilder.append(line).append('\n');
-            }
-            String serializedData = stringBuilder.toString();
+            String serializedData = readBackupText(uri);
 
             JSONArray jsonArray = new JSONArray(serializedData);
             int jsonArrayLength = jsonArray.length();
@@ -678,12 +582,42 @@ public class MainActivity extends AppCompatActivity {
 
             searchForTheTermAndUpdateListView();
 
-            AlertMessage.show("Success!", "Backup has been restored successfully.", this, false);
-
-        } catch (NullPointerException ex) {
-            AlertMessage.show("Null Error", ex.toString(), this, false);
+            AlertMessage.show(
+                    getString(R.string.restore_succeeded_title),
+                    getString(R.string.restore_succeeded_message),
+                    this,
+                    false);
         } catch (Exception ex) {
-            AlertMessage.show("Error", ex.toString(), this, false);
+            String message = ex.getMessage();
+            AlertMessage.show(
+                    getString(R.string.restore_failed_title),
+                    message == null || message.trim().isEmpty()
+                            ? getString(R.string.restore_failed_message)
+                            : message,
+                    this,
+                    false);
+        }
+    }
+
+    private String readBackupText(Uri uri) throws IOException {
+        ContentResolver contentResolver = getContentResolver();
+        try (InputStream inputStream = contentResolver.openInputStream(uri)) {
+            if (inputStream == null) {
+                throw new IOException(getString(R.string.restore_failed_message));
+            }
+
+            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int totalBytes = 0;
+            int bytesRead;
+            while ((bytesRead = inputStream.read(buffer)) != -1) {
+                totalBytes += bytesRead;
+                if (totalBytes > MAX_BACKUP_SIZE_BYTES) {
+                    throw new IOException(getString(R.string.backup_file_too_large));
+                }
+                outputStream.write(buffer, 0, bytesRead);
+            }
+            return new String(outputStream.toByteArray(), StandardCharsets.UTF_8);
         }
     }
 

@@ -66,6 +66,16 @@
     </string-array>
     <string name="export_data">Export data</string>
     <string name="import_data">Import data</string>
+    <string name="backup_saved_title">Backup saved</string>
+    <string name="backup_saved_message">Your wallet backup was saved successfully.\n\nName: %1$s\nLocation: %2$s</string>
+    <string name="backup_failed_title">Backup failed</string>
+    <string name="backup_failed_message">The wallet backup could not be saved.</string>
+    <string name="backup_destination_unavailable">The selected backup location is unavailable.</string>
+    <string name="restore_succeeded_title">Restore complete</string>
+    <string name="restore_succeeded_message">The backup entries were added to your wallet.</string>
+    <string name="restore_failed_title">Restore failed</string>
+    <string name="restore_failed_message">The selected file is not a valid Wallet backup.</string>
+    <string name="backup_file_too_large">The selected backup is larger than 10 MB.</string>
     <string name="delete_all_records">Delete all entries</string>
     <string name="about">About</string>
     <string name="copy_support_email">Copy support email</string>

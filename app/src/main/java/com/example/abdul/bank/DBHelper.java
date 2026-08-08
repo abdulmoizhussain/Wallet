@@ -122,7 +122,6 @@ public class DBHelper {
         JSONArray jsonArray = new JSONArray();
         for (WalletEntity entry : walletDao.getAllForExport()) {
             JSONObject jsonObject = new JSONObject();
-            jsonObject.put("_id", entry.id == null ? JSONObject.NULL : entry.id);
             jsonObject.put("date_string", entry.date == null ? JSONObject.NULL : entry.date);
             jsonObject.put("date_long", entry.dateLong == null ? JSONObject.NULL : entry.dateLong);
             jsonObject.put("amount", entry.amount == null ? JSONObject.NULL : entry.amount);
