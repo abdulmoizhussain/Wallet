@@ -103,8 +103,8 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingEnd="8dp"
+        android:paddingStart="8dp"
+        android:paddingEnd="4dp"
         android:paddingBottom="0dp">
 
         <TextView
@@ -119,6 +119,9 @@
         <ImageButton
             android:id="@+id/buttonOrderEntries"
             style="@style/Widget.Wallet.IconButton"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:padding="8dp"
             android:contentDescription="@string/order_entries"
             android:src="@drawable/ic_sort_24" />
     </LinearLayout>

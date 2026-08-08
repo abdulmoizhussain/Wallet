@@ -239,6 +239,12 @@ public class DBHelper {
         if (Constants.OrderByTypes.AmountLowest.equals(orderByType)) {
             return " ORDER BY Amount ASC, DateLong DESC, _id DESC";
         }
+        if (Constants.OrderByTypes.AmountLargestMagnitude.equals(orderByType)) {
+            return " ORDER BY ABS(Amount) DESC, DateLong DESC, _id DESC";
+        }
+        if (Constants.OrderByTypes.AmountSmallestMagnitude.equals(orderByType)) {
+            return " ORDER BY ABS(Amount) ASC, DateLong DESC, _id DESC";
+        }
         return " ORDER BY DateLong DESC, _id DESC";
     }
 

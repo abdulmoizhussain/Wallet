@@ -479,6 +479,10 @@ public class MainActivity extends AppCompatActivity {
             orderLabelId = R.string.order_amount_highest;
         } else if (Constants.OrderByTypes.AmountLowest.equals(orderType)) {
             orderLabelId = R.string.order_amount_lowest;
+        } else if (Constants.OrderByTypes.AmountLargestMagnitude.equals(orderType)) {
+            orderLabelId = R.string.order_amount_largest_magnitude;
+        } else if (Constants.OrderByTypes.AmountSmallestMagnitude.equals(orderType)) {
+            orderLabelId = R.string.order_amount_smallest_magnitude;
         } else {
             orderLabelId = R.string.order_newest;
         }

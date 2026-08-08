@@ -50,9 +50,12 @@ public class Constants {
         public static final String DateOldest = "orderType_DateOldest";
         public static final String AmountHighest = "orderType_AmountHighest";
         public static final String AmountLowest = "orderType_AmountLowest";
+        public static final String AmountLargestMagnitude = "orderType_AmountLargestMagnitude";
+        public static final String AmountSmallestMagnitude = "orderType_AmountSmallestMagnitude";
 
         private static final String[] values = new String[]{
-                DateNewest, DateOldest, AmountHighest, AmountLowest
+                DateNewest, DateOldest, AmountHighest, AmountLowest,
+                AmountLargestMagnitude, AmountSmallestMagnitude
         };
 
         public static int getIndex(String value) {
