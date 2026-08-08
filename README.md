@@ -163,3 +163,9 @@ For normal UI-only work, a focused debug build is usually sufficient:
 - Modernize storage access around the Android Storage Access Framework and reduce reliance on legacy storage permissions.
 - Improve the Import/Export behavior like stream import/export and progress feedback for large backups. For this we might need to introduce versioning in Import/Export options. Like latest app is exporting a v2 variant of backup files so that import option will then ask the user to choose which version of the backup file you are importing? And to support streaming backup files we will have to move towards jsonl-file-type kind of approach.
 - Add focused UI tests for import/restore, ordering, time-format switching, and the privacy toggle.
+- Speech-to-text for details entry. If possible, also detect the amount from the speech input.
+- Detect micro-finance app notifications with the user-defined text pattern and which apps' notifications to apply listener to, and automatically add a wallet entry with the amount and details from the notification description.
+- A better icon for the app.
+
+
+
